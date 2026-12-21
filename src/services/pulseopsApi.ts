@@ -1,3 +1,4 @@
+import Constants from "expo-constants";
 import { Platform } from "react-native";
 import type {
   Monitor,
@@ -5,8 +6,34 @@ import type {
   StatusApiResponse,
 } from "@/types/monitor";
 
-export const DEFAULT_API_BASE_URL =
+function getExpoHostIp(): string | null {
+  const hostUri = Constants.expoConfig?.hostUri;
+  if (!hostUri) {
+    return null;
+  }
+  const host = hostUri.split(":")[0]?.trim();
+  return host && host.length > 0 ? host : null;
+}
+
+export function resolveApiUrlForDevice(rawUrl: string): string {
+  const trimmed = rawUrl.trim();
+  if (Platform.OS === "web") {
+    return trimmed;
+  }
+  const hostIp = getExpoHostIp();
+  if (!hostIp) {
+    return trimmed;
+  }
+  return trimmed.replace(
+    /^(https?:\/\/)(localhost|127\.0\.0\.1)(:\d+)?/i,
+    `$1${hostIp}$3`
+  );
+}
+
+const RAW_ENV_API_URL =
   process.env.EXPO_PUBLIC_PULSEOPS_API_URL?.trim() || "http://localhost:3000";
+
+export const DEFAULT_API_BASE_URL = resolveApiUrlForDevice(RAW_ENV_API_URL);
 
 export const DEFAULT_STATUS_SLUG =
   process.env.EXPO_PUBLIC_STATUS_SLUG?.trim() || "pavankumarbandikallu2001";
@@ -48,7 +75,7 @@ export async function fetchWorkspaceStatus(
   baseUrl: string,
   statusSlug: string
 ): Promise<StatusApiResponse> {
-  const cleanBase = trimTrailingSlash(baseUrl);
+  const cleanBase = trimTrailingSlash(resolveApiUrlForDevice(baseUrl));
   const cleanSlug = statusSlug.trim().toLowerCase();
 
   if (cleanSlug.length === 0) {
