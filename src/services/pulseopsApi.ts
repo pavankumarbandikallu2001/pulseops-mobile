@@ -7,7 +7,10 @@ import type {
 } from "@/types/monitor";
 
 function getExpoHostIp(): string | null {
-  const hostUri = Constants.expoConfig?.hostUri;
+  const hostUri =
+    Constants.expoConfig?.hostUri ??
+    Constants.manifest2?.extra?.expoGo?.debuggerHost ??
+    null;
   if (!hostUri) {
     return null;
   }
@@ -38,7 +41,7 @@ export const DEFAULT_API_BASE_URL = resolveApiUrlForDevice(RAW_ENV_API_URL);
 export const DEFAULT_STATUS_SLUG =
   process.env.EXPO_PUBLIC_STATUS_SLUG?.trim() || "pavankumarbandikallu2001";
 
-const REQUEST_TIMEOUT_MS = 10000;
+const REQUEST_TIMEOUT_MS = 15000;
 const QUICK_CHECK_TIMEOUT_MS = 8000;
 
 function trimTrailingSlash(url: string): string {
@@ -84,9 +87,9 @@ export async function fetchWorkspaceStatus(
 
   const controller = new AbortController();
   const timeoutId = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
+  const endpoint = `${cleanBase}/api/status/${encodeURIComponent(cleanSlug)}`;
 
   try {
-    const endpoint = `${cleanBase}/api/status/${encodeURIComponent(cleanSlug)}`;
     const response = await fetch(endpoint, {
       method: "GET",
       headers: { Accept: "application/json" },
@@ -99,7 +102,7 @@ export async function fetchWorkspaceStatus(
 
     if (!response.ok) {
       throw new Error(
-        data.error ?? `PulseOps API responded with HTTP ${response.status}.`
+        data.error ?? `PulseOps API (${endpoint}) responded with HTTP ${response.status}.`
       );
     }
 
@@ -117,12 +120,14 @@ export async function fetchWorkspaceStatus(
   } catch (error) {
     if (error instanceof Error && error.name === "AbortError") {
       throw new Error(
-        "Request timed out after 10s. Verify your PulseOps server is reachable."
+        `Timed out after 15s connecting to ${endpoint}. Make sure PulseOps is running on port 3000.`
       );
     }
-    throw error instanceof Error
-      ? error
-      : new Error("Failed to connect to PulseOps backend.");
+    const baseMsg =
+      error instanceof Error
+        ? error.message
+        : "Failed to connect to PulseOps backend.";
+    throw new Error(`${baseMsg} (${endpoint})`);
   } finally {
     clearTimeout(timeoutId);
   }
