@@ -1,56 +1,62 @@
-# Welcome to your Expo app 👋
+# pulseops-mobile
 
-This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
+React Native (Expo + TypeScript + Expo Router) mobile companion app for **PulseOps** (`pulseops-uptime-saas`). Check service uptime, inspect historical ping latency logs, read Gemini AI incident diagnoses, and run live endpoint health checks from your phone.
 
-## Get started
+---
 
-1. Install dependencies
+## Screenshots
 
+| Monitors List (`app/index.tsx`) | Monitor Detail & Ping Logs (`app/monitor/[id].tsx`) |
+| --- | --- |
+| ![Monitors List](screenshots/monitors-list.png) | ![Monitor Detail](screenshots/monitor-detail.png) |
+
+---
+
+## Screens & Features (3 Screens)
+
+1. **Monitors List (`src/app/index.tsx`)**
+   - Connects to PulseOps `GET /api/status/[slug]` via a typed REST client (`src/services/pulseopsApi.ts`).
+   - Uses React Native `FlatList` + `RefreshControl` (pull-to-refresh), `UP`/`DOWN` status badges, `lastLatencyMs`, loading/empty states, and an inline backend URL / status slug switcher.
+2. **Monitor Detail & Incidents (`src/app/monitor/[id].tsx`)**
+   - Uses `SectionList` to display open/resolved `Incident` cards (including the **Gemini AI root-cause diagnosis**) and recent `PingLog` HTTP status codes and response times (`ms`).
+3. **Quick Health Check (`src/app/check.tsx`)**
+   - Lets you test any `http://` or `https://` URL, taps **Ping Now**, measures round-trip latency on the device in `ms`, and reports HTTP status codes with timeout (`8s` `AbortController`) and invalid-URL handling.
+
+---
+
+## Tech Stack
+
+- **Expo + React Native + Expo Router** (`src/app/`)
+- **TypeScript** (strict mode, zero `any` in `src/types/monitor.ts`)
+- **Core React Native Primitives** (`SafeAreaView`, `View`, `Text`, `Pressable`, `TextInput`, `FlatList`, `SectionList`, `StyleSheet.create`)
+
+---
+
+## Local Setup
+
+1. **Install dependencies**
    ```bash
    npm install
    ```
 
-2. Start the app
+2. **Configure `.env`** (copy `.env.example` to `.env`):
+   ```env
+   EXPO_PUBLIC_PULSEOPS_API_URL="https://your-pulseops-app.vercel.app"
+   EXPO_PUBLIC_STATUS_SLUG="pavankumarbandikallu2001"
+   ```
+   *(For local testing on your phone with Expo Go, use your computer's LAN IP like `http://192.168.x.x:3000` while `pulseops-uptime-saas` is running.)*
 
+3. **Run the app**
    ```bash
    npx expo start
    ```
+   - Scan the QR code in **Expo Go** on Android/iOS, or press **`w`** to test in the browser.
 
-In the output, you'll find options to open the app in a
+---
 
-- [development build](https://docs.expo.dev/develop/development-builds/introduction/)
-- [Android emulator](https://docs.expo.dev/workflow/android-studio-emulator/)
-- [iOS simulator](https://docs.expo.dev/workflow/ios-simulator/)
-- [Expo Go](https://expo.dev/go), a limited sandbox for trying out app development with Expo
+## Demo Walkthrough (30s Screen Recording)
 
-You can start developing by editing the files inside the **src/app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
-
-## Get a fresh project
-
-When you're ready, run:
-
-```bash
-npm run reset-project
-```
-
-This command will move the starter code to the **example** directory and create a blank **src/app** directory where you can start developing.
-
-### Other setup steps
-
-- To set up ESLint for linting, run `npx expo lint`, or follow our guide on ["Using ESLint and Prettier"](https://docs.expo.dev/guides/using-eslint/)
-- If you'd like to set up unit testing, follow our guide on ["Unit Testing with Jest"](https://docs.expo.dev/develop/unit-testing/)
-- Learn more about the TypeScript setup in this template in our guide on ["Using TypeScript"](https://docs.expo.dev/guides/typescript/)
-
-## Learn more
-
-To learn more about developing your project with Expo, look at the following resources:
-
-- [Expo documentation](https://docs.expo.dev/): Learn fundamentals, or go into advanced topics with our [guides](https://docs.expo.dev/guides).
-- [Learn Expo tutorial](https://docs.expo.dev/tutorial/introduction/): Follow a step-by-step tutorial where you'll create a project that runs on Android, iOS, and the web.
-
-## Join the community
-
-Join our community of developers creating universal apps.
-
-- [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
-- [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.
+> Record a 30-second screen recording showing:
+> 1. Opening **Monitors List** and pulling down to refresh live data from PulseOps.
+> 2. Tapping a monitor to view **PingLog** latencies and **Gemini AI** incident diagnosis.
+> 3. Opening **Quick Health Check** and running **Ping Now** on `https://api.github.com`.
